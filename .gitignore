@@ -1,0 +1,76 @@
+# ===========================================
+# Geo Tracker IoT - Git Ignore
+# ===========================================
+
+# ----- Secrets -----
+.env
+**/secrets.h
+**/appsettings.*.json
+!**/appsettings.json
+!**/appsettings.Development.json.example
+
+# ----- PlatformIO -----
+.pio/
+.pioenvs/
+.piolibdeps/
+.clang_complete
+.gcc-flags.json
+
+# ----- .NET -----
+bin/
+obj/
+*.user
+*.userosscache
+*.suo
+*.ntvs*
+*.njsproj
+.vs/
+*.csproj.user
+publish/
+
+# ----- Node/Node-RED -----
+node_modules/
+npm-debug.log
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+venv/
+.venv/
+
+# ----- IDEs -----
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ----- OS -----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ----- Docker -----
+docker-compose.override.yml
+
+# ----- Build outputs -----
+dist/
+build/
+*.bin
+*.elf
+*.hex
+
+# ----- Logs -----
+*.log
+logs/
+
+# ----- Database -----
+*.db
+*.sqlite
+
+# ----- Temporary -----
+tmp/
+temp/
+*.tmp

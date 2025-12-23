@@ -1,0 +1,72 @@
+---
+title: Geo Tracker IoT Platform Architecture
+---
+flowchart TB
+    subgraph SENSORS["Sensor Layer (ESP-NOW)"]
+        direction LR
+        TEMP["🌡️ Temp Node<br/>ESP8266 + DS18B20"]
+        RPM["⚡ RPM Node<br/>ESP8266 + Signal"]
+        GPS["📍 GPS Node<br/>ESP8266 + RS232"]
+        RELAY["🔌 Relay Node<br/>ESP8266 + 8ch"]
+    end
+
+    subgraph GATEWAY["Gateway (ESP32)"]
+        direction TB
+        ESPNOW_RX["ESP-NOW<br/>Receiver"]
+        MQTT_CLIENT["MQTT<br/>Client"]
+        WS_SERVER["WebSocket<br/>Server"]
+        DISPLAY["Display<br/>(Optional)"]
+        
+        ESPNOW_RX --> MQTT_CLIENT
+        ESPNOW_RX --> WS_SERVER
+        ESPNOW_RX --> DISPLAY
+    end
+
+    subgraph EDGE["Edge Services (Docker on Pi)"]
+        direction TB
+        
+        subgraph DATA["Data Layer"]
+            MOSQUITTO["🦟 Mosquitto<br/>MQTT Broker"]
+            TIMESCALE["📊 TimescaleDB<br/>Time-Series"]
+        end
+        
+        subgraph LOGIC["Logic Layer"]
+            NODERED["🔴 Node-RED<br/>Automation"]
+            DOTNET["⚫ .NET 8 API<br/>SignalR Hub"]
+        end
+        
+        subgraph UI["Presentation Layer"]
+            BLAZOR["🔵 Blazor WASM<br/>Dashboard"]
+            GRAFANA["📈 Grafana<br/>Analytics"]
+        end
+        
+        MOSQUITTO --> NODERED
+        MOSQUITTO --> DOTNET
+        DOTNET --> TIMESCALE
+        DOTNET --> BLAZOR
+        TIMESCALE --> GRAFANA
+    end
+
+    subgraph CLIENTS["Client Devices"]
+        direction LR
+        PHONE["📱 Mobile"]
+        DESKTOP["💻 Desktop"]
+        TFT["📺 7in Display"]
+    end
+
+    TEMP --> ESPNOW_RX
+    RPM --> ESPNOW_RX
+    GPS --> ESPNOW_RX
+    RELAY --> ESPNOW_RX
+
+    MQTT_CLIENT <--> MOSQUITTO
+    WS_SERVER --> PHONE
+    
+    BLAZOR --> PHONE
+    BLAZOR --> DESKTOP
+    WS_SERVER --> TFT
+
+    style SENSORS fill:#2d3748,stroke:#4a5568,color:#fff
+    style GATEWAY fill:#1a365d,stroke:#2c5282,color:#fff
+    style EDGE fill:#1c4532,stroke:#276749,color:#fff
+    style CLIENTS fill:#553c9a,stroke:#6b46c1,color:#fff

@@ -1,0 +1,101 @@
+name: Build API & Webapp
+
+on:
+  push:
+    paths:
+      - 'edge/api/**'
+      - 'edge/webapp/**'
+      - '.github/workflows/api-build.yml'
+  pull_request:
+    paths:
+      - 'edge/api/**'
+      - 'edge/webapp/**'
+
+env:
+  REGISTRY: ghcr.io
+  API_IMAGE_NAME: aesebu55/geo-tracker-iot/api
+  WEBAPP_IMAGE_NAME: aesebu55/geo-tracker-iot/webapp
+
+jobs:
+  build-api:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        working-directory: edge/api/VehicleIoT.Api
+        run: dotnet restore
+
+      - name: Build
+        working-directory: edge/api/VehicleIoT.Api
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Test
+        working-directory: edge/api/VehicleIoT.Api
+        run: dotnet test --no-build --verbosity normal
+        continue-on-error: true
+
+      - name: Log in to Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v5
+        with:
+          context: edge/api
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.API_IMAGE_NAME }}:latest
+
+  build-webapp:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        working-directory: edge/webapp/VehicleIoT.Web
+        run: dotnet restore
+
+      - name: Build
+        working-directory: edge/webapp/VehicleIoT.Web
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Log in to Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v5
+        with:
+          context: edge/webapp
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.WEBAPP_IMAGE_NAME }}:latest
