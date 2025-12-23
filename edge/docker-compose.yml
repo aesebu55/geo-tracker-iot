@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   # ===========================================
   # MQTT Broker - Message bus for all services
@@ -43,48 +41,6 @@ services:
       retries: 5
 
   # ===========================================
-  # .NET 8 API - Backend + SignalR Hub
-  # ===========================================
-  api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
-    container_name: iot-api
-    restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_URLS: http://+:5001
-      ConnectionStrings__DefaultConnection: Host=timescaledb;Database=${DB_NAME:-vehicle_iot};Username=${DB_USER:-iot};Password=${DB_PASSWORD:-iot_secret}
-      Mqtt__Host: mosquitto
-      Mqtt__Port: 1883
-      Mqtt__ClientId: dotnet-api
-    ports:
-      - "5001:5001"
-    depends_on:
-      timescaledb:
-        condition: service_healthy
-      mosquitto:
-        condition: service_started
-    networks:
-      - iot-network
-
-  # ===========================================
-  # Blazor WebAssembly - Frontend Dashboard
-  # ===========================================
-  webapp:
-    build:
-      context: ./webapp
-      dockerfile: Dockerfile
-    container_name: iot-webapp
-    restart: unless-stopped
-    ports:
-      - "5000:80"
-    depends_on:
-      - api
-    networks:
-      - iot-network
-
-  # ===========================================
   # Node-RED - Visual automation
   # ===========================================
   nodered:
@@ -92,13 +48,11 @@ services:
     container_name: iot-nodered
     restart: unless-stopped
     environment:
-      TZ: America/New_York
+      TZ: America/Chicago
     ports:
       - "1880:1880"
     volumes:
       - nodered_data:/data
-      - ./nodered/flows:/data/flows:ro
-      - ./nodered/settings.js:/data/settings.js:ro
     depends_on:
       - mosquitto
     networks:
@@ -119,8 +73,6 @@ services:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       timescaledb:
         condition: service_healthy
